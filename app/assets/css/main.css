@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#111026] text-white antialiased selection:bg-[#5B6CF9] selection:text-white;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-[#A5B4FC] ring-offset-2 ring-offset-[#111026];
+  }
+}
+
+@layer components {
+  .wf-card {
+    @apply bg-[#1C1A3E] border border-[#2E2B5F] rounded-xl;
+  }
+
+  .wf-input {
+    @apply w-full bg-[#151332] border border-[#2E2B5F] rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-slate-400 transition-colors hover:border-[#4B4696] disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .wf-btn-primary {
+    @apply inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-[#5668F7] to-[#D946EF] hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-40 disabled:pointer-events-none;
+  }
+
+  .wf-btn-secondary {
+    @apply inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-slate-200 bg-[#25224D] border border-[#383470] hover:bg-[#2F2B61] transition-colors disabled:opacity-40 disabled:pointer-events-none;
+  }
+}
+
