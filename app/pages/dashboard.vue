@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { requests, stats } = useRequests()
+const { requests, stats, pending, formattedError, refresh } = useRequests()
 const recentRequests = computed(() => requests.value.slice(0, 4))
 </script>
 
@@ -15,7 +15,6 @@ const recentRequests = computed(() => requests.value.slice(0, 4))
       </NuxtLink>
     </div>
 
-    <!-- Карточки статистики -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       <StatCard title="Всего заявок" :value="stats.total" />
       <StatCard title="Новые" :value="stats.newCount" accent-class="text-blue-400" />
@@ -23,7 +22,6 @@ const recentRequests = computed(() => requests.value.slice(0, 4))
       <StatCard title="Решены" :value="stats.resolvedCount" accent-class="text-emerald-400" />
     </div>
 
-    <!-- Последние заявки -->
     <section class="space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-semibold">Последние заявки</h2>
@@ -31,7 +29,10 @@ const recentRequests = computed(() => requests.value.slice(0, 4))
           Открыть весь список
         </NuxtLink>
       </div>
-      <RequestList :items="recentRequests" />
+
+      <ListStateView v-if="pending" type="loading" />
+      <ListStateView v-else-if="formattedError" type="error" :message="formattedError" @retry="refresh()" />
+      <RequestList v-else :items="recentRequests" />
     </section>
   </div>
 </template>

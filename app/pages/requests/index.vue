@@ -1,56 +1,89 @@
 <script setup lang="ts">
-import { STATUS_LABELS, PRIORITY_LABELS, ASSIGNEES } from '~/utils/mockRequests'
+import { STATUS_LABELS, PRIORITY_LABELS, SORT_LABELS } from '~/utils/mockRequests'
 
 const {
-  filteredRequests,
-  isLoading,
-  errorMessage,
-  searchQuery,
+  requests,
+  lookups,
+  pending,
+  formattedError,
+  refresh,
+  searchInput,
+  debouncedSearch,
   statusFilter,
   priorityFilter,
   assigneeFilter,
+  sortOrder,
+  page,
+  limit,
+  totalItems,
+  totalPages,
   stats,
+  hasIncompleteItems,
   resetFilters,
-  simulateScenario,
+  triggerErrorTest,
   createRequest
 } = useRequests()
 
 const isModalOpen = ref(false)
 
-const handleResetAndReload = async () => {
-  resetFilters()
-  await simulateScenario('normal')
-}
+const shownRange = computed(() => {
+  if (totalItems.value === 0) return '0 из 0'
+  const from = (page.value - 1) * limit + 1
+  const to = Math.min(page.value * limit, totalItems.value)
+  return `${from}–${to} из ${totalItems.value}`
+})
 </script>
 
 <template>
   <div class="space-y-6">
-    <!-- Заголовок и кнопка создания -->
+    <!-- Шапка -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl sm:text-3xl font-bold">Заявки</h1>
-        <p class="text-sm text-slate-400 mt-1">Управление обращениями, фильтрация и назначение исполнителей</p>
+        <p class="text-sm text-slate-400 mt-1">Управление обращениями, поиск, фильтрация и пагинация через API</p>
       </div>
       <button type="button" class="wf-btn-primary" @click="isModalOpen = true">
         + Создать заявку
       </button>
     </div>
 
-    <!-- Мини-метрики -->
+    <!-- Баннер активного поиска (экран 2.02) -->
+    <div
+      v-if="debouncedSearch.trim()"
+      class="wf-card border-indigo-500/40 bg-indigo-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+    >
+      <span class="text-sm">
+        По запросу <strong class="text-white">«{{ debouncedSearch }}»</strong> найдено: <strong class="text-indigo-300">{{ totalItems }}</strong>
+      </span>
+      <button type="button" class="text-xs text-indigo-300 hover:underline" @click="searchInput = ''">
+        Сбросить поиск
+      </button>
+    </div>
+
+    <!-- Плашка о неполных данных в записи (экран 2.06) -->
+    <div
+      v-if="hasIncompleteItems && !pending && !formattedError"
+      class="wf-card border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-amber-200 flex items-center gap-2.5"
+    >
+      <span>⚠️</span>
+      <span>Часть данных отдельной заявки недоступна (отсутствует название или клиент). Остальные обращения отображены.</span>
+    </div>
+
+    <!-- Карточки статистики -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <StatCard title="Всего" :value="stats.total" />
       <StatCard title="Новые" :value="stats.newCount" accent-class="text-blue-400" />
       <StatCard title="В работе" :value="stats.inProgressCount" accent-class="text-amber-400" />
+      <StatCard title="Ожидают ответа" :value="stats.waitingCount" accent-class="text-purple-400" />
       <StatCard title="Решены" :value="stats.resolvedCount" accent-class="text-emerald-400" />
     </div>
 
-    <!-- Панель фильтров -->
+    <!-- Панель фильтров и сортировки (5 контролов как в макете 2.01) -->
     <div class="wf-card p-4 space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <input
-          v-model="searchQuery"
+          v-model="searchInput"
           type="search"
-          aria-label="Поиск по номеру, теме или клиенту"
+          aria-label="Поиск по номеру или названию"
           placeholder="Поиск по номеру или теме..."
           class="wf-input"
         />
@@ -67,26 +100,32 @@ const handleResetAndReload = async () => {
 
         <select v-model="assigneeFilter" aria-label="Фильтр по исполнителю" class="wf-input">
           <option value="all">Все исполнители</option>
-          <option v-for="person in ASSIGNEES" :key="person" :value="person">{{ person }}</option>
+          <option value="unassigned">Не назначен</option>
+          <option v-for="user in lookups.users" :key="user.id" :value="user.id">{{ user.name }}</option>
+        </select>
+
+        <select v-model="sortOrder" aria-label="Сортировка" class="wf-input">
+          <option v-for="(label, key) in SORT_LABELS" :key="key" :value="key">{{ label }}</option>
         </select>
       </div>
 
-      <!-- Панель проверки mock-сценариев (loading / empty / error) -->
+      <!-- Кнопки проверки HTTP 429 / 500 -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#2E2B5F] text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-slate-400">Тест состояний UI:</span>
-          <button type="button" class="wf-btn-secondary !py-1 !px-2.5 text-xs" @click="simulateScenario('normal')">
-            Загрузка (Normal)
+          <span class="text-slate-400">Тест ошибок API:</span>
+          <button type="button" class="wf-btn-secondary !py-1 !px-2.5 text-xs" @click="triggerErrorTest('429')">
+            Ошибка 429
           </button>
-          <button type="button" class="wf-btn-secondary !py-1 !px-2.5 text-xs" @click="simulateScenario('empty')">
-            Пустой список (Empty)
+          <button type="button" class="wf-btn-secondary !py-1 !px-2.5 text-xs" @click="triggerErrorTest('500')">
+            Ошибка 500
           </button>
-          <button type="button" class="wf-btn-secondary !py-1 !px-2.5 text-xs" @click="simulateScenario('error')">
-            Ошибка (Error)
+          <button type="button" class="wf-btn-secondary !py-1 !px-2.5 text-xs" @click="triggerErrorTest('')">
+            Обновить (200 OK)
           </button>
         </div>
+
         <button
-          v-if="searchQuery || statusFilter !== 'all' || priorityFilter !== 'all' || assigneeFilter !== 'all'"
+          v-if="searchInput || statusFilter !== 'all' || priorityFilter !== 'all' || assigneeFilter !== 'all' || sortOrder !== 'newest'"
           type="button"
           class="text-indigo-300 hover:underline"
           @click="resetFilters"
@@ -96,22 +135,56 @@ const handleResetAndReload = async () => {
       </div>
     </div>
 
-    <!-- Состояния списка -->
-    <ListStateView v-if="isLoading" type="loading" />
+    <!-- Состояния загрузки / ошибки / пустого ответа / списка -->
+    <ListStateView v-if="pending" type="loading" />
     <ListStateView
-      v-else-if="errorMessage"
+      v-else-if="formattedError"
       type="error"
-      :message="errorMessage"
-      @retry="simulateScenario('normal')"
+      :message="formattedError"
+      @retry="triggerErrorTest('')"
     />
     <ListStateView
-      v-else-if="filteredRequests.length === 0"
+      v-else-if="requests.length === 0"
       type="empty"
-      @reset="handleResetAndReload"
+      @reset="resetFilters"
     />
-    <RequestList v-else :items="filteredRequests" />
+    <template v-else>
+      <RequestList :items="requests" />
 
-    <!-- Модальное окно создания заявки -->
+      <!-- Пагинация (экран 2.01) -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 text-sm text-slate-400">
+        <span>Показано {{ shownRange }}</span>
+        <nav aria-label="Пагинация" class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="wf-btn-secondary !py-1.5 !px-3 text-xs"
+            :disabled="page <= 1"
+            @click="page--"
+          >
+            Назад
+          </button>
+          <button
+            v-for="p in totalPages"
+            :key="p"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors"
+            :class="p === page ? 'bg-[#5668F7] border-[#5668F7] text-white' : 'bg-[#1C1A3E] border-[#2E2B5F] text-slate-300 hover:bg-[#25224D]'"
+            @click="page = p"
+          >
+            {{ p }}
+          </button>
+          <button
+            type="button"
+            class="wf-btn-secondary !py-1.5 !px-3 text-xs"
+            :disabled="page >= totalPages"
+            @click="page++"
+          >
+            Далее
+          </button>
+        </nav>
+      </div>
+    </template>
+
     <CreateRequestModal
       :is-open="isModalOpen"
       @close="isModalOpen = false"

@@ -6,7 +6,6 @@ definePageMeta({
 
 <template>
   <div>
-    <!-- Hero блок -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center space-y-6">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1C1A3E] border border-[#2E2B5F] text-xs text-indigo-300">
         <span>✨</span>
@@ -31,7 +30,6 @@ definePageMeta({
       </div>
     </section>
 
-    <!-- Блок 3 шага -->
     <section id="how-it-works" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-t border-[#2E2B5F]">
       <h2 class="text-2xl sm:text-3xl font-bold text-center mb-10">Как устроен процесс</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -53,7 +51,6 @@ definePageMeta({
       </div>
     </section>
 
-    <!-- Блок преимуществ -->
     <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 mb-12">
       <div class="wf-card p-8 sm:p-10 flex flex-col lg:flex-row items-center justify-between gap-6 bg-gradient-to-r from-[#1C1A3E] to-[#231F4D]">
         <div class="space-y-2 text-center lg:text-left">
