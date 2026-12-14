@@ -1,4 +1,4 @@
-export type RequestStatus = 'new' | 'in_progress' | 'waiting' | 'resolved'
+export type RequestStatus = 'new' | 'in_progress' | 'waiting' | 'resolved' | 'closed'
 export type RequestPriority = 'low' | 'normal' | 'high' | 'critical'
 export type SortOrder = 'newest' | 'oldest'
 
@@ -17,11 +17,13 @@ export interface RequestComment {
   text: string
 }
 
-// Справочники из API (/api/users, /api/customers, /api/categories)
 export interface UserItem {
   id: string
   name: string
-  role: string
+  email: string
+  role: 'Client' | 'Operator' | 'Agent' | 'Admin'
+  customerId: string | null
+  isActive: boolean
 }
 
 export interface CustomerItem {
@@ -34,17 +36,22 @@ export interface CategoryItem {
   name: string
 }
 
-// Сырая модель заявки, приходящая с GET /api/requests
 export interface RawApiRequest {
   id: string
   number: string
   title?: string | null
   description?: string | null
   customerId?: string | null
+  customerName?: string | null
   assigneeId?: string | null
+  assigneeName?: string | null
   categoryId?: string | null
+  categoryName?: string | null
   status: RequestStatus
   priority: RequestPriority
+  resolutionNote?: string | null
+  waitingReason?: string | null
+  closedReason?: string | null
   createdAt: string
   timeline: TimelineEvent[]
   comments: RequestComment[]
@@ -61,15 +68,15 @@ export interface RequestsApiResponse {
     inProgressCount: number
     waitingCount: number
     resolvedCount: number
+    closedCount?: number
   }
 }
 
-// Нормализованная модель для UI-компонентов
 export interface SupportRequest {
   id: string
   number: string
   title: string
-  isIncomplete: boolean // true, если отсутствуют необязательные поля (экран 2.06)
+  isIncomplete: boolean
   description: string
   client: string
   assignee: string
@@ -77,6 +84,9 @@ export interface SupportRequest {
   category: string
   status: RequestStatus
   priority: RequestPriority
+  resolutionNote: string | null
+  waitingReason: string | null
+  closedReason: string | null
   createdAt: string
   timeline: TimelineEvent[]
   comments: RequestComment[]

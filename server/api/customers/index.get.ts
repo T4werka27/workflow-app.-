@@ -1,5 +1,10 @@
-import { dbCustomers } from '../../utils/mockDb'
+import { db } from '../../database'
+import { customers } from '../../database/schema'
+import { ensureSeeded } from '../../database/seed'
+import { requireAuth } from '../../utils/session'
 
-export default defineEventHandler(() => {
-  return dbCustomers
+export default defineEventHandler(async (event) => {
+  requireAuth(event)
+  await ensureSeeded()
+  return await db.select().from(customers)
 })
