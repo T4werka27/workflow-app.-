@@ -1,6 +1,8 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'public' })
 import { useAuth } from '~/composables/useAuth'
+
+definePageMeta({ layout: 'public' })
+
 const route = useRoute()
 const { login } = useAuth()
 
@@ -25,11 +27,12 @@ const selectAccount = (accEmail: string) => {
 }
 
 const handleLogin = async () => {
+  if (isSubmitting.value) return
   errorMessage.value = ''
   isSubmitting.value = true
   try {
     await login(email.value, password.value)
-    await navigateTo('/requests')
+    window.location.assign('/requests')
   } catch (err: unknown) {
     const e = err as { data?: { message?: string } }
     errorMessage.value = e?.data?.message || 'Ошибка входа. Проверьте email и пароль.'
@@ -41,7 +44,6 @@ const handleLogin = async () => {
 
 <template>
   <div class="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-4">
-    <!-- Плашка истечения сессии (экран 4.02) -->
     <div v-if="isExpired" class="wf-card border-amber-500/40 bg-amber-500/10 p-4 text-xs sm:text-sm text-amber-200">
       <strong>Сессия истекла</strong><br />
       Войдите снова, чтобы продолжить работу
@@ -53,7 +55,6 @@ const handleLogin = async () => {
         <p class="text-sm text-slate-400">Авторизация через PostgreSQL и серверную сессию</p>
       </div>
 
-      <!-- Быстрый выбор роли из seed-данных -->
       <div class="space-y-2">
         <div class="text-xs text-slate-400">Тестовые аккаунты (пароль: 123456):</div>
         <div class="grid grid-cols-2 gap-2">
@@ -71,23 +72,23 @@ const handleLogin = async () => {
         </div>
       </div>
 
-      <form class="space-y-4" @submit.prevent="handleLogin">
+      <div class="space-y-4">
         <div>
           <label for="email" class="block text-xs font-medium text-slate-300 mb-1.5">Электронная почта</label>
-          <input id="email" v-model="email" type="email" required class="wf-input" />
+          <input id="email" v-model="email" type="email" required class="wf-input" @keyup.enter="handleLogin" />
         </div>
 
         <div>
           <label for="password" class="block text-xs font-medium text-slate-300 mb-1.5">Пароль</label>
-          <input id="password" v-model="password" type="password" required class="wf-input" />
+          <input id="password" v-model="password" type="password" required class="wf-input" @keyup.enter="handleLogin" />
         </div>
 
         <p v-if="errorMessage" class="text-xs text-rose-400">{{ errorMessage }}</p>
 
-        <button type="submit" class="wf-btn-primary w-full py-2.5" :disabled="isSubmitting">
+        <button type="button" class="wf-btn-primary w-full py-2.5" :disabled="isSubmitting" @click="handleLogin">
           {{ isSubmitting ? 'Выполняется вход...' : 'Войти в систему' }}
         </button>
-      </form>
+      </div>
 
       <div class="text-center text-xs text-slate-400 pt-2 border-t border-[#2E2B5F]">
         Нет аккаунта? <NuxtLink to="/register" class="text-indigo-300 hover:underline">Зарегистрировать компанию</NuxtLink>

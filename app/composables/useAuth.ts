@@ -1,4 +1,5 @@
 import type { AuthUser } from '../../shared/types/domain'
+import { useRequestUiStore } from '~/stores/requestUi'
 
 export const useAuth = () => {
   const user = useState<AuthUser | null>('auth-user', () => null)
@@ -42,9 +43,18 @@ export const useAuth = () => {
   }
 
   const logout = async (expired = false) => {
-    await $fetch('/api/auth/logout', { method: 'POST' })
+    if (import.meta.client) {
+      try {
+        await $fetch('/api/auth/logout', { method: 'POST' })
+      } catch {}
+      const uiStore = useRequestUiStore()
+      uiStore.clearUndo()
+      uiStore.clearConflictError()
+      clearNuxtData()
+    }
     user.value = null
-    await navigateTo(expired ? '/login?expired=1' : '/login')
+    isLoaded.value = false
+    await navigateTo(expired ? '/login?expired=1' : '/login', { replace: true })
   }
 
   return {

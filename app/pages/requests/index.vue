@@ -24,7 +24,6 @@ const {
   hasIncompleteItems,
   resetFilters,
   triggerErrorTest,
-  createRequest
 } = useRequests()
 
 const preferences = usePreferencesStore()
@@ -154,6 +153,11 @@ const handleReloadFromConflict = async () => {
       </div>
     </template>
 
-    <CreateRequestModal :is-open="isModalOpen" @close="isModalOpen = false" @submit="createRequest" />
+    <CreateRequestModal
+  :is-open="isModalOpen"
+  :categories="lookups.categories"
+  @close="isModalOpen = false"
+  @created="refresh()"
+/>
   </div>
 </template>
