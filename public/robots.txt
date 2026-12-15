@@ -1,2 +1,11 @@
-User-Agent: *
-Disallow:
+User-agent: *
+Allow: /
+Allow: /faq
+Allow: /help
+Allow: /articles
+Disallow: /dashboard
+Disallow: /requests
+Disallow: /admin
+Disallow: /profile
+
+Sitemap: http://localhost:3000/sitemap.xml

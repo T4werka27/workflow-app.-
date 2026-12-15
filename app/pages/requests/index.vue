@@ -153,11 +153,13 @@ const handleReloadFromConflict = async () => {
       </div>
     </template>
 
-    <CreateRequestModal
-  :is-open="isModalOpen"
-  :categories="lookups.categories"
-  @close="isModalOpen = false"
-  @created="refresh()"
-/>
+    <LazyCreateRequestModal
+      v-if="isModalOpen"
+      :is-open="isModalOpen"
+      :categories="lookups.categories"
+      @close="isModalOpen = false"
+      @created="refresh()"
+    />
+
   </div>
 </template>
